@@ -1,6 +1,7 @@
 import { type ConstantNode, type FunctionNode, type MathNode, type OperatorNode, type ParenthesisNode, type SymbolNode } from "mathjs";
-import { type GraphFunction, type Line, type Point } from '../types/graph';
+import { type Circle, type GraphFunction, type Line, type Point } from '../types/graph';
 import { formatCoordinate } from './mathUtils';
+import { gridStep } from "./viewUtils";
 
 interface ExportOptions {
     zoom: number;
@@ -11,12 +12,15 @@ interface ExportOptions {
         yMin: number;
         yMax: number;
     };
+    showGrid: boolean;
+    showAxes: boolean;
 }
 
 export function generateTikZCode(
     points: Point[],
     lines: Line[],
     functions: GraphFunction[],
+    circles: Circle[],
     options: ExportOptions
 ): string {
     const { zoom, visibleRange } = options;
@@ -33,8 +37,16 @@ export function generateTikZCode(
 \\begin{tikzpicture}[scale=${formatCoordinate(scale, 2)}]
 \\begin{scope} \\clip (${formatCoordinate(xMin)},${formatCoordinate(yMin)}) rectangle (${formatCoordinate(xMax)},${formatCoordinate(yMax)});
 
-% Grid and axes
-\\draw[gray!30, thin] (${formatCoordinate(xMin)},${formatCoordinate(yMin)}) grid (${formatCoordinate(xMax)},${formatCoordinate(yMax)});
+`;
+
+    if (options.showGrid) {
+        tikzCode += `% Grid lines
+\\draw[gray!30, thin, step=${gridStep(zoom)}] (${formatCoordinate(xMin)},${formatCoordinate(yMin)}) grid (${formatCoordinate(xMax)},${formatCoordinate(yMax)});
+
+`;
+    }
+    if (options.showAxes) {
+        tikzCode += `% Axes
 \\draw[thick] (${formatCoordinate(xMin)},0) -- (${formatCoordinate(xMax)},0);
 \\draw[thick] (0,${formatCoordinate(yMin)}) -- (0,${formatCoordinate(yMax)});
 
@@ -51,6 +63,8 @@ export function generateTikZCode(
 }
 
 `;
+    }
+      
 
     // Add functions
     functions.forEach((func, index) => {
@@ -102,6 +116,15 @@ export function generateTikZCode(
 \\filldraw[${color}] (${formatCoordinate(point.x)},${formatCoordinate(point.y)}) circle (0.1) node[above right] {${point.label}};`;
         tikzCode += `\n\n`;
     });
+
+    circles.forEach((circle, index) => {
+        const color = rgbToTikZColor(circle.color);
+        tikzCode += `% Circle ${index + 1}
+\\draw[${color}, thick] (${formatCoordinate(circle.center.x)},${formatCoordinate(circle.center.y)}) circle (${formatCoordinate(circle.radius)});`;
+        tikzCode += `\n\n`;
+    });
+    // Close the TikZ scope
+  
 
     tikzCode += `\\end{scope}
 \\end{tikzpicture}`;

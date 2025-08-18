@@ -1,14 +1,17 @@
 import { Copy, Download, X } from 'lucide-react';
 import React, { useMemo } from 'react';
-import { type GraphFunction, type Line, type Point } from '../types/graph';
+import { type Circle, type GraphFunction, type Line, type Point } from '../types/graph';
 import { generateTikZCode } from '../utils/tikzExport';
 
 interface ExportPanelProps {
     points: Point[];
     lines: Line[];
     functions: GraphFunction[];
+    circles: Circle[];
     zoom: number;
     center: { x: number; y: number };
+    showGrid: boolean;
+    showAxes: boolean;
     visibleRange: { 
         xMin: number;
         xMax: number;
@@ -22,14 +25,17 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({
     points,
     lines,
     functions,
+    circles,
     zoom,
     center,
     visibleRange,
+    showGrid,
+    showAxes,
     onClose
 }) => {
     const tikzCode = useMemo(() => {
-        return generateTikZCode(points, lines, functions, { zoom, center, visibleRange });
-    }, [points, lines, functions, zoom, center, visibleRange]);
+        return generateTikZCode(points, lines, functions, circles,  { zoom, center, visibleRange, showGrid, showAxes });
+    }, [points, lines, functions, circles, zoom, center, visibleRange, showGrid, showAxes]);
 
     const copyToClipboard = async () => {
         try {

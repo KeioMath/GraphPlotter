@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { type GraphFunction, type Line, type Point, type Tool } from '../types/graph';
+import { type Circle, type GraphFunction, type Line, type Point, type Tool } from '../types/graph';
+import { gridStep } from '../utils/viewUtils';
 
 const smoothness = 5; // Adjust for smoother curves
 
@@ -11,9 +12,13 @@ interface GraphCanvasProps {
     selectedTool: Tool;
     points: Point[];
     lines: Line[];
+    circles: Circle[];
     functions: GraphFunction[];
+    showGrid: boolean;
+    showAxes: boolean;
     onAddPoint: (x: number, y: number) => void;
     onAddLine: (point1: Point, point2: Point) => void;
+    onAddCircle: (center: Point, radius: number) => void;
     onCenterChange: (center: { x: number; y: number }) => void;
     onZoomChange: (zoom: number) => void;
 }
@@ -26,9 +31,13 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
     selectedTool,
     points,
     lines,
+    circles,
     functions,
+    showGrid,
+    showAxes,
     onAddPoint,
     onAddLine,
+    onAddCircle,
     onCenterChange,
     onZoomChange,
 }) => {
@@ -50,11 +59,15 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
         return { x, y };
     }, [width, height, zoom, center]);
 
+    
+
     const drawGrid = useCallback((ctx: CanvasRenderingContext2D) => {
+        if (!showGrid) return;
+
         ctx.strokeStyle = '#e5e7eb';
         ctx.lineWidth = 0.5;
         
-        const step = zoom < 20 ? 5 : zoom < 40 ? 2 : 1;
+        const step = gridStep(zoom);
         const minX = Math.floor((center.x - width / (2 * zoom)) / step) * step;
         const maxX = Math.ceil((center.x + width / (2 * zoom)) / step) * step;
         const minY = Math.floor((center.y - height / (2 * zoom)) / step) * step;
@@ -77,9 +90,19 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
             ctx.lineTo(width, screenY);
             ctx.stroke();
         }
-    }, [graphToScreen, width, height, zoom, center]);
+    }, [graphToScreen, width, height, zoom, center, showGrid]);
+
+    function formatNumber(value: number): string {
+        const rounded = Number(value.toPrecision(10));
+        if (Math.abs(rounded) >= 1e5 || (Math.abs(rounded) > 0 && Math.abs(rounded) < 1e-3)) {
+            return rounded.toExponential(1); // 例: 1.2e+6
+        }
+        return rounded.toString();
+    }
 
     const drawAxes = useCallback((ctx: CanvasRenderingContext2D) => {
+        if (!showAxes) return;
+
         ctx.strokeStyle = '#374151';
         ctx.lineWidth = 1.5;
 
@@ -107,32 +130,35 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
 
-        const step = zoom < 20 ? 5 : zoom < 40 ? 2 : 1;
-        const minX = Math.floor((center.x - width / (2 * zoom)) / step) * step;
-        const maxX = Math.ceil((center.x + width / (2 * zoom)) / step) * step;
+        const step = gridStep(zoom);
+        const minXIndex = Math.floor((center.x - width / (2 * zoom)) / step);
+        const maxXIndex = Math.ceil((center.x + width / (2 * zoom)) / step);
 
-        for (let x = minX; x <= maxX; x += step) {
+        for (let i = minXIndex; i <= maxXIndex; i++) {
+            const x = i * step;
             if (x === 0) continue;
             const screenPos = graphToScreen(x, 0);
             if (screenPos.y + 15 < height) {
-                ctx.fillText(x.toString(), screenPos.x, screenPos.y + 5);
+                ctx.fillText(formatNumber(x), screenPos.x, screenPos.y + 5);
             }
         }
 
-        const minY = Math.floor((center.y - height / (2 * zoom)) / step) * step;
-        const maxY = Math.ceil((center.y + height / (2 * zoom)) / step) * step;
+        // ---- Y軸方向 ----
+        const minYIndex = Math.floor((center.y - height / (2 * zoom)) / step);
+        const maxYIndex = Math.ceil((center.y + height / (2 * zoom)) / step);
 
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
 
-        for (let y = minY; y <= maxY; y += step) {
+        for (let j = minYIndex; j <= maxYIndex; j++) {
+            const y = j * step;
             if (y === 0) continue;
             const screenPos = graphToScreen(0, y);
             if (screenPos.x + 30 < width) {
-                ctx.fillText(y.toString(), screenPos.x + 5, screenPos.y);
+                ctx.fillText(formatNumber(y), screenPos.x + 5, screenPos.y);
             }
         }
-    }, [graphToScreen, width, height, zoom, center]);
+    }, [graphToScreen, width, height, zoom, center, showAxes]);
 
     const drawFunctions = useCallback((ctx: CanvasRenderingContext2D) => {
         functions.forEach(func => {
@@ -236,7 +262,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
             }
             ctx.stroke();
         });
-    }, [functions, graphToScreen, width, zoom, center]);
+    }, [functions, graphToScreen, width, height, zoom, center]);
 
     const drawPoints = useCallback((ctx: CanvasRenderingContext2D) => {
         points.forEach(point => {
@@ -274,6 +300,19 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
         });
     }, [lines, graphToScreen]);
 
+    const drawCircles = useCallback((ctx: CanvasRenderingContext2D) => {
+        circles.forEach(circle => {
+            const centerPos = graphToScreen(circle.center.x, circle.center.y);
+            const radius = circle.radius * zoom;
+            ctx.strokeStyle = circle.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(centerPos.x, centerPos.y, radius, 0, 2 * Math.PI);
+            ctx.stroke();
+        });
+    }, [circles, graphToScreen, zoom]);
+
+
     const draw = useCallback(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -288,146 +327,142 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
         drawFunctions(ctx);
         drawLines(ctx);
         drawPoints(ctx);
-    }, [width, height, drawGrid, drawAxes, drawFunctions, drawLines, drawPoints]);
+        drawCircles(ctx);
+    }, [width, height, drawGrid, drawAxes, drawFunctions, drawLines, drawPoints, drawCircles]);
 
     useEffect(() => {
         draw();
     }, [draw]);
 
-    const handleMouseDown = (e: React.MouseEvent) => {
-        const rect = canvasRef.current?.getBoundingClientRect();
-        if (!rect) return;
-
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
-        const graphPos = screenToGraph(mouseX, mouseY);
-
-        if (selectedTool === 'move') {
-            setIsDragging(true);
-            setDragStart({ x: mouseX, y: mouseY });
-        } else if (selectedTool === 'point') {
-            onAddPoint(Math.round(graphPos.x * 10) / 10, Math.round(graphPos.y * 10) / 10);
-        } else if (selectedTool === 'line' && selectedPoint) {
-            const clickedPoint = points.find(point => {
-                const screenPos = graphToScreen(point.x, point.y);
-                const distance = Math.sqrt((mouseX - screenPos.x) ** 2 + (mouseY - screenPos.y) ** 2);
-                return distance < 10;
-            });
-
-            if (clickedPoint && clickedPoint !== selectedPoint) {
-                onAddLine(selectedPoint, clickedPoint);
-                setSelectedPoint(null);
-            }
-        }
-    };
-
-    const handleMouseMove = (e: React.MouseEvent) => {
-        const rect = canvasRef.current?.getBoundingClientRect();
-        if (!rect) return;
-
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
-
-        if (isDragging && selectedTool === 'move') {
-            const deltaX = (mouseX - dragStart.x) / zoom;
-            const deltaY = -(mouseY - dragStart.y) / zoom;
-            onCenterChange({
-                x: center.x - deltaX,
-                y: center.y - deltaY
-            });
-            setDragStart({ x: mouseX, y: mouseY });
-        }
-
-        // Check for point hover
-        const hoveredPoint = points.find(point => {
-            const screenPos = graphToScreen(point.x, point.y);
-            const distance = Math.sqrt((mouseX - screenPos.x) ** 2 + (mouseY - screenPos.y) ** 2);
-            return distance < 10;
-        });
-        setHoveredPoint(hoveredPoint || null);
-    };
-
-    const handleMouseUp = () => {
-        setIsDragging(false);
-    };
-
-    const handleWheel = (e: React.WheelEvent) => {
-        e.preventDefault();
-        const newZoom = Math.max(10, Math.min(100, zoom - e.deltaY * 0.1));
-        onZoomChange(newZoom);
-    };
-
-    const handleClick = (e: React.MouseEvent) => {
-        if (selectedTool === 'line') {
-            const rect = canvasRef.current?.getBoundingClientRect();
-            if (!rect) return;
-
-            const mouseX = e.clientX - rect.left;
-            const mouseY = e.clientY - rect.top;
-
-            const clickedPoint = points.find(point => {
-                const screenPos = graphToScreen(point.x, point.y);
-                const distance = Math.sqrt((mouseX - screenPos.x) ** 2 + (mouseY - screenPos.y) ** 2);
-                return distance < 10;
-            });
-
-            if (clickedPoint) {
-                setSelectedPoint(selectedPoint === clickedPoint ? null : clickedPoint);
-            }
-        }
-    };
-
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
-    
-        const handleWheel = (e: WheelEvent) => {
-            e.preventDefault(); // passive イベントでも効く
-            const newZoom = Math.max(5, Math.min(1000, zoom - e.deltaY * 0.1));
-            onZoomChange(newZoom);
-        };
-    
+
         const handleMouseDown = (e: MouseEvent) => {
-            const rect = canvas.getBoundingClientRect();
+            const rect = canvasRef.current?.getBoundingClientRect();
+            if (!rect) return;
+    
             const mouseX = e.clientX - rect.left;
             const mouseY = e.clientY - rect.top;
-            if (selectedTool === 'move') {
-                setIsDragging(true);
-                setDragStart({ x: mouseX, y: mouseY });
+            const graphPos = screenToGraph(mouseX, mouseY);
+
+
+            if(e.button === 0){
+                // 左クリック
+
+                if (selectedTool === 'move') {
+                    setIsDragging(true);
+                    setDragStart({ x: mouseX, y: mouseY });
+                } else if (selectedTool === 'point') {
+                    onAddPoint(Math.round(graphPos.x * 10) / 10, Math.round(graphPos.y * 10) / 10);
+                } else if (selectedTool === 'line' && selectedPoint) {
+                    const clickedPoint = points.find(point => {
+                        const screenPos = graphToScreen(point.x, point.y);
+                        const distance = Math.sqrt((mouseX - screenPos.x) ** 2 + (mouseY - screenPos.y) ** 2);
+                        return distance < 10;
+                    });
+        
+                    if (clickedPoint && clickedPoint !== selectedPoint) {
+                        onAddLine(selectedPoint, clickedPoint);
+                        setSelectedPoint(null);
+                    }
+                } else if (selectedTool === 'circle' && selectedPoint) {
+                    const clickedPoint = points.find(point => {
+                        const screenPos = graphToScreen(point.x, point.y);
+                        const distance = Math.sqrt((mouseX - screenPos.x) ** 2 + (mouseY - screenPos.y) ** 2);
+                        return distance < 10;
+                    });
+    
+                    if (clickedPoint && clickedPoint !== selectedPoint) {
+                        const radius = Math.sqrt((selectedPoint.x - clickedPoint.x) ** 2 + (selectedPoint.y - clickedPoint.y) ** 2);
+                        console.log('Adding circle with center:', clickedPoint, 'and radius:', radius);
+                        onAddCircle(selectedPoint, radius);
+                        setSelectedPoint(null);
+                    }
+                }
+            } else if (e.button === 2) {
+                // 右クリック
+                console.log('Right click at:', graphPos);
             }
         };
     
         const handleMouseMove = (e: MouseEvent) => {
-            if (!isDragging) return;
-            const rect = canvas.getBoundingClientRect();
+            const rect = canvasRef.current?.getBoundingClientRect();
+            if (!rect) return;
+    
             const mouseX = e.clientX - rect.left;
             const mouseY = e.clientY - rect.top;
-            const deltaX = (mouseX - dragStart.x) / zoom;
-            const deltaY = -(mouseY - dragStart.y) / zoom;
-            onCenterChange({
-                x: center.x - deltaX,
-                y: center.y - deltaY
+    
+            if (isDragging && selectedTool === 'move') {
+                const deltaX = (mouseX - dragStart.x) / zoom;
+                const deltaY = -(mouseY - dragStart.y) / zoom;
+                onCenterChange({
+                    x: center.x - deltaX,
+                    y: center.y - deltaY
+                });
+                setDragStart({ x: mouseX, y: mouseY });
+            }
+    
+            // Check for point hover
+            const hoveredPoint = points.find(point => {
+                const screenPos = graphToScreen(point.x, point.y);
+                const distance = Math.sqrt((mouseX - screenPos.x) ** 2 + (mouseY - screenPos.y) ** 2);
+                return distance < 10;
             });
-            setDragStart({ x: mouseX, y: mouseY });
+            setHoveredPoint(hoveredPoint || null);
         };
     
         const handleMouseUp = () => {
             setIsDragging(false);
         };
     
-        // DOM に直接イベントを登録
+        const handleWheel = (e: WheelEvent) => {
+            e.preventDefault();
+            const newZoom = zoom * (1 - e.deltaY * 0.0005);
+            onZoomChange(newZoom);
+        };
+    
+        const handleClick = (e: MouseEvent) => {
+            if (selectedTool === 'line' || selectedTool === 'circle') {
+                const rect = canvasRef.current?.getBoundingClientRect();
+                if (!rect) return;
+    
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+    
+                const clickedPoint = points.find(point => {
+                    const screenPos = graphToScreen(point.x, point.y);
+                    const distance = Math.sqrt((mouseX - screenPos.x) ** 2 + (mouseY - screenPos.y) ** 2);
+                    return distance < 10;
+                });
+    
+                if (clickedPoint) {
+                    setSelectedPoint(selectedPoint === clickedPoint ? null : clickedPoint);
+                }
+            };
+            
+        };
+
+        const handleContextMenu = (e: MouseEvent) => {
+            e.preventDefault();
+        };
+
         canvas.addEventListener('wheel', handleWheel, { passive: false });
         canvas.addEventListener('mousedown', handleMouseDown);
         window.addEventListener('mousemove', handleMouseMove);
         window.addEventListener('mouseup', handleMouseUp);
+        canvas.addEventListener('click', handleClick);
+        canvas.addEventListener('contextmenu', handleContextMenu);
     
         return () => {
             canvas.removeEventListener('wheel', handleWheel);
             canvas.removeEventListener('mousedown', handleMouseDown);
+            canvas.removeEventListener('click', handleClick);
             window.removeEventListener('mousemove', handleMouseMove);
             window.removeEventListener('mouseup', handleMouseUp);
+            canvas.removeEventListener('contextmenu', handleContextMenu);
         };
-    }, [zoom, selectedTool, isDragging, dragStart, center]);
+    }, [zoom, selectedTool, isDragging, dragStart, center, points, functions, lines, circles, graphToScreen, screenToGraph, onAddPoint, onAddLine, onAddCircle, onCenterChange, onZoomChange, selectedPoint]);
 
     return(
         <canvas

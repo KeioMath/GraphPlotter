@@ -1,4 +1,4 @@
-import { MapPin, Minus, Move, Trash2, TrendingUp } from 'lucide-react';
+import { Circle, MapPin, Minus, Move, Trash2 } from 'lucide-react';
 import React from 'react';
 import { type Tool } from '../types/graph';
 
@@ -13,7 +13,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ selectedTool, onToolChange, on
         { id: 'move' as Tool, icon: Move, label: 'Move/Pan', description: 'Pan the view' },
         { id: 'point' as Tool, icon: MapPin, label: 'Point', description: 'Add points' },
         { id: 'line' as Tool, icon: Minus, label: 'Line', description: 'Connect points with lines' },
-        { id: 'function' as Tool, icon: TrendingUp, label: 'Function', description: 'Plot mathematical functions' },
+        { id: 'circle' as Tool, icon: Circle, label: 'Circle', description: 'Plot circles' },
     ];
 
     return (

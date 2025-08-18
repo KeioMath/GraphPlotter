@@ -1,17 +1,14 @@
-import { Eye, EyeOff, Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import React, { useState } from 'react';
 import { type GraphFunction } from '../types/graph';
 
 interface FunctionInputProps {
     onAddFunction: (expression: string, color?: string) => void;
     functions: GraphFunction[];
-    onRemoveFunction: (id: string) => void;
 }
 
 export const FunctionInput: React.FC<FunctionInputProps> = ({ 
-    onAddFunction, 
-    functions, 
-    onRemoveFunction 
+    onAddFunction
 }) => {
     const [expression, setExpression] = useState('');
     const [selectedColor, setSelectedColor] = useState('#059669');
@@ -55,7 +52,7 @@ export const FunctionInput: React.FC<FunctionInputProps> = ({
                         type="text"
                         value={expression}
                         onChange={(e) => setExpression(e.target.value)}
-                        placeholder="e.g. x^2 + 2*x - 1"
+                        placeholder="e.g. x^2, (cos(2*pi*t), sin(2*pi*t))"
                         className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                     <p className="text-xs text-gray-500 mt-1">
@@ -104,40 +101,6 @@ export const FunctionInput: React.FC<FunctionInputProps> = ({
                     ))}
                 </div>
             </div>
-
-            {/* Function List */}
-            {functions.length > 0 && (
-                <div className="mt-4">
-                    <label className="block text-xs text-gray-600 mb-2">Active Functions</label>
-                    <div className="space-y-2 max-h-40 overflow-y-auto">
-                        {functions.map(func => (
-                            <div
-                                key={func.id}
-                                className="flex items-center justify-between p-2 bg-gray-50 rounded-lg"
-                            >
-                                <div className="flex items-center space-x-2 flex-1 min-w-0">
-                                    <div
-                                        className="w-3 h-3 rounded-full"
-                                        style={{ backgroundColor: func.color }}
-                                    />
-                                    <code className="text-xs font-mono truncate">{func.expr_str}</code>
-                                </div>
-                                <div className="flex items-center space-x-1">
-                                    <button className="text-gray-400 hover:text-gray-600">
-                                        {func.visible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-                                    </button>
-                                    <button
-                                        onClick={() => onRemoveFunction(func.id)}
-                                        className="text-red-400 hover:text-red-600"
-                                    >
-                                        <X className="w-3 h-3" />
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
         </div>
     );
 };

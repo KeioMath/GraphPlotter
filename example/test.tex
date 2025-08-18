@@ -1,0 +1,86 @@
+\documentclass[a4paper,11pt]{jsarticle}
+\usepackage[dvipdfmx]{graphicx}
+\usepackage{expl3} % syntax
+\usepackage{amsmath,amsfonts,amssymb,amsthm} % ams系
+\usepackage{ascmac,tcolorbox,fancybox} % 枠
+\usepackage{bm} % 太字
+\usepackage{enumerate} % 箇条書き
+\usepackage{here} % 画像の位置
+\usepackage{mathtools} % 数式
+\usepackage{physics}
+\usepackage{stmaryrd}
+\usepackage[dvipdfmx,setpagesize=false,bookmarks=true,bookmarksdepth=tocdepth,bookmarksnumbered=true,colorlinks=true,allcolors=blue,pdftitle={},pdfsubject={},pdfauthor={},pdfkeywords={}]{hyperref}
+\usepackage{pxjahyper}
+\usepackage[mathscr]{eucal}
+\usepackage{tikz}
+\usetikzlibrary{positioning,intersections,calc,arrows.meta,math,decorations.markings,cd}
+\usepackage{ytableau}
+\ytableausetup{centertableaux}
+
+% 括弧のサイズを自動調整(!!破壊的変更!!)
+\renewcommand{\(}{\left(}
+\renewcommand{\)}{\right)}
+\renewcommand{\[}{\left[}
+\renewcommand{\]}{\right]}
+\renewcommand{\{}{\left\lbrace}
+\renewcommand{\}}{\right\rbrace}
+
+\newcommand{\inner}[1]{\left\langle #1 \right\rangle}
+
+% 矢印
+\newcommand{\Iff}{\Longleftrightarrow}
+\newcommand{\To}{\Longrightarrow}
+\newcommand{\From}{\Longleftarrow}
+
+% 行列
+\renewcommand{\pmat}[1]{\begin{pmatrix} #1 \end{pmatrix}}
+\newcommand{\vmat}[1]{\begin{vmatrix} #1 \end{vmatrix}}
+\let\originaldmat\dmat
+\renewcommand{\dmat}[1]{\mqty(\originaldmat[0]{#1})}
+
+\def\vllinnerapply#1@#2,#3\vllend{\csname#1\endcsname{#2}\ifx\vlllast#3\else\vllinnerapply#1@#3\vllend\fi}\def\vllapply#1#2{\vllinnerapply#1@#2,\vlllast\vllend} % map
+\newcommand{\vllDeclareMathOperator}[1]{\expandafter\DeclareMathOperator\expandafter{\csname#1\endcsname}{#1}}
+\newcommand{\vllDeclareMathbb}[1]{\expandafter\newcommand\expandafter{\csname#1\endcsname}{\mathbb{#1}}}
+
+\vllapply{vllDeclareMathOperator}{adj,diag,sgn,Hom,End,Aut,Gal,M,GL,SL,SO,SU,Ker,Coker,Ind}
+\vllapply{vllDeclareMathbb}{R,N,Z,Q,C,F,K,T}
+
+\DeclareMathOperator{\Ima}{Im}
+\newcommand{\sumprime}{\sideset{}{^{'}}\sum}
+\renewcommand{\Res}{\mathrm{Res}}
+\newcommand{\ch}{\mathrm{ch}\ }
+\newcommand{\trans}{{}^t\!}
+\newcommand{\p}{\mathfrak{p}}
+\renewcommand{\O}{\mathcal{O}}
+\renewcommand{\mod}{\mathrm{mod}\ }
+
+\theoremstyle{definition}
+\tcbuselibrary{skins,breakable,theorems}
+\newcounter{theorem}[section]
+\newcommand{\DeclareTcbTheorem}[2]{\newtcbtheorem[number within=section,use counter=theorem]{#1}{#2}{enhanced,breakable,colback=white,colframe=white,coltitle=black,borderline west={2pt}{-2pt}{black},fonttitle=\bfseries}{#1}}
+\DeclareTcbTheorem{thm}{定理}
+\DeclareTcbTheorem{lem}{補題}
+\DeclareTcbTheorem{cor}{系}
+\DeclareTcbTheorem{prop}{命題}
+\DeclareTcbTheorem{dfn}{定義}
+\DeclareTcbTheorem{ex}{例}
+\DeclareTcbTheorem{conj}{予想}
+\DeclareTcbTheorem{lemlem}{補助主張}
+\DeclareTcbTheorem{rem}{注意}
+\DeclareTcbTheorem{prob}{問題}
+
+\mathtoolsset{showonlyrefs=true}
+\allowdisplaybreaks
+
+\begin{document}
+
+\title{}
+\author{dragoemon}
+\date{\today}
+\maketitle
+
+
+
+
+
+\end{document}

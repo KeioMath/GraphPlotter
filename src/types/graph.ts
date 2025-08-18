@@ -15,6 +15,13 @@ export interface Line {
     color: string;
 }
 
+export interface Circle {
+    id: string;
+    center: Point;
+    radius: number;
+    color: string;
+}
+
 export interface GraphFunction {
     id: string;
     expr_str: string;
@@ -25,7 +32,7 @@ export interface GraphFunction {
     visible: boolean;
 }
 
-export type Tool = 'move' | 'point' | 'line' | 'function';
+export type Tool = 'move' | 'point' | 'line' | 'function' | 'circle';
 
 export interface GraphState {
     zoom: number;

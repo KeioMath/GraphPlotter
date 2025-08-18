@@ -33,7 +33,7 @@ export function analyzeExpression(expression: string, color: string): GraphFunct
       type = "tuple"; // 単なるタプル
     }
   } else if (equationMatch) {
-    const sol = nerdamer.solveEquations(expression, 'y'); 
+    const sol = nerdamer.solveEquations(expression, 'y');
     if (!sol || sol.length === 0) {
       console.error("No solution found for equation:", expression);
       return null;
